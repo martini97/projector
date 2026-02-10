@@ -1,0 +1,33 @@
+package main
+
+import (
+	"flag"
+	"fmt"
+	"os"
+
+	"projector/internal/opts"
+)
+
+type ProjectorOpts struct {
+	Pwd        string
+	ConfigPath string
+	Arguments  []string
+	Verbosity  int
+}
+
+func main() {
+	verbose := flag.Bool("v", false, "")
+	veryVerbose := flag.Bool("vv", false, "verbosity level (-v=info, -vv=debug)")
+	pwd := flag.String("p", "", "override the project pwd (default $PWD)")
+	configPath := flag.String("c", "", "override the config path (default $XDG_CONFIG_DIR/projector/config.json)")
+	flag.Parse()
+
+	provider := &opts.RealOsDataProvider{}
+	opts, err := opts.New(*pwd, *configPath, flag.Args(), *verbose, *veryVerbose, provider)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "failed to parse opts: %v\n", err)
+		os.Exit(1)
+	}
+
+	fmt.Println(opts)
+}
