@@ -3,6 +3,7 @@ package projector
 import (
 	"encoding/json"
 	"fmt"
+	"log/slog"
 	"path/filepath"
 )
 
@@ -68,6 +69,7 @@ func (p *Projector) RemoveValue(key string) {
 }
 
 func (p *Projector) Save() error {
+	slog.Debug("projector save", "p", p)
 	dir := filepath.Dir(p.config.ConfigPath)
 	if err := p.fs.MkdirAll(dir, 0755); err != nil {
 		return fmt.Errorf("failed to create config directory: %v", err)
@@ -85,13 +87,13 @@ func (p *Projector) Save() error {
 	return nil
 }
 
-func defaultProjector(config *ProjectorCfg) *Projector {
-	return &Projector{config: config, data: ProjectorData{}}
+func defaultProjector(config *ProjectorCfg, fs FileSystem) *Projector {
+	return &Projector{config: config, data: ProjectorData{}, fs: fs}
 }
 
 func FromConfig(config *ProjectorCfg, fs FileSystem) (*Projector, error) {
 	if _, err := fs.Stat(config.ConfigPath); fs.IsNotExist(err) {
-		return defaultProjector(config), nil
+		return defaultProjector(config, fs), nil
 	}
 
 	bytes, err := fs.ReadFile(config.ConfigPath)
@@ -105,5 +107,5 @@ func FromConfig(config *ProjectorCfg, fs FileSystem) (*Projector, error) {
 		return nil, fmt.Errorf("failed to unmarshall projector config at %s: %v", config.ConfigPath, err)
 	}
 
-	return &Projector{data: data, config: config}, nil
+	return &Projector{data: data, config: config, fs: fs}, nil
 }
