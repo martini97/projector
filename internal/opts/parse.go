@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 )
 
-func New(pwd, configPath string, args []string, verbose, veryVerbose bool, provider OsDataProvider) (*ProjectorOpts, error) {
+func New(pwd, configPath string, args []string, verbose, veryVerbose bool, provider PathProvider) (*ProjectorOpts, error) {
 	verbosity := 0
 	if veryVerbose {
 		verbosity = 2

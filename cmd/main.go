@@ -24,7 +24,7 @@ func main() {
 	configPath := flag.String("c", "", "override the config path (default $XDG_CONFIG_DIR/projector/config.json)")
 	flag.Parse()
 
-	provider := &opts.RealOsDataProvider{}
+	provider := &opts.OsPathProvider{}
 	opts, err := opts.New(*pwd, *configPath, flag.Args(), *verbose, *veryVerbose, provider)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "failed to parse opts: %v\n", err)
@@ -41,4 +41,28 @@ func main() {
 	}
 
 	slog.Debug("parsed projector config", "config", cfg)
+
+	prj, err := projector.FromConfig(cfg, projector.OsFileSystem{})
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "failed to build projector: %v\n", err)
+		os.Exit(1)
+	}
+
+	switch cfg.Operation {
+	case projector.Add:
+		prj.SetValue(cfg.Arguments[0], cfg.Arguments[1])
+		prj.Save()
+
+	case projector.Remove:
+		prj.RemoveValue(cfg.Arguments[0])
+		prj.Save()
+
+	case projector.Print:
+		value, found := prj.GetValue(cfg.Arguments[0])
+		if found {
+			fmt.Fprint(os.Stdout, value)
+		} else {
+			fmt.Fprintf(os.Stderr, "could not find value for '%v'", cfg.Arguments[0])
+		}
+	}
 }

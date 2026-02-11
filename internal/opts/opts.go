@@ -5,18 +5,18 @@ import (
 	"os"
 )
 
-type OsDataProvider interface {
+type PathProvider interface {
 	GetPwd() (string, error)
 	GetUserConfigDir() (string, error)
 }
 
-type RealOsDataProvider struct{}
+type OsPathProvider struct{}
 
-func (RealOsDataProvider) GetPwd() (string, error) {
+func (OsPathProvider) GetPwd() (string, error) {
 	return os.Getwd()
 }
 
-func (RealOsDataProvider) GetUserConfigDir() (string, error) {
+func (OsPathProvider) GetUserConfigDir() (string, error) {
 	return os.UserConfigDir()
 }
 
@@ -26,7 +26,7 @@ type ProjectorOpts struct {
 	Arguments  []string
 	Verbosity  int
 
-	provider OsDataProvider
+	provider PathProvider
 }
 
 func (o *ProjectorOpts) LogLevel() slog.Level {
