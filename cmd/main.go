@@ -19,12 +19,36 @@ type ProjectorOpts struct {
 	Verbosity  int
 }
 
+func init() {
+	flag.Usage = func() {
+		fmt.Fprintf(os.Stderr, "Projector - Manage project-specific configuration values\n\n")
+		fmt.Fprintf(os.Stderr, "Usage: %s [OPTIONS] <operation> [arguments]\n\n", os.Args[0])
+		fmt.Fprintf(os.Stderr, "Operations:\n")
+		fmt.Fprintf(os.Stderr, "  print|p      <key>          Print the value for a key\n")
+		fmt.Fprintf(os.Stderr, "  add|a        <key> <value>  Add or update a key-value pair\n")
+		fmt.Fprintf(os.Stderr, "  remove|rm|r  <key>          Remove a key\n\n")
+		fmt.Fprintf(os.Stderr, "Options:\n")
+		flag.PrintDefaults()
+		fmt.Fprintf(os.Stderr, "\nExamples:\n")
+		fmt.Fprintf(os.Stderr, "  %s print mykey\n", os.Args[0])
+		fmt.Fprintf(os.Stderr, "  %s -v print mykey\n", os.Args[0])
+		fmt.Fprintf(os.Stderr, "  %s add mykey \"my value\"\n", os.Args[0])
+		fmt.Fprintf(os.Stderr, "  %s -p /path/to/project add mykey value\n", os.Args[0])
+		fmt.Fprintf(os.Stderr, "  %s remove mykey\n", os.Args[0])
+	}
+}
+
 func main() {
-	verbose := flag.Bool("v", false, "")
-	veryVerbose := flag.Bool("vv", false, "verbosity level (-v=info, -vv=debug)")
+	verbose := flag.Bool("v", false, "enable verbose output (info level)")
+	veryVerbose := flag.Bool("vv", false, "enable verbose output (debug level)")
 	pwd := flag.String("p", "", "override the project pwd (default $PWD)")
 	configPath := flag.String("c", "", "override the config path (default $XDG_CONFIG_DIR/projector/config.json)")
 	flag.Parse()
+
+	if len(flag.Args()) == 0 {
+		flag.Usage()
+		os.Exit(1)
+	}
 
 	provider := &opts.OsPathProvider{}
 	opts, err := opts.New(*pwd, *configPath, flag.Args(), *verbose, *veryVerbose, provider)
