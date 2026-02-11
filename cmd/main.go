@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
+	"strings"
 
 	"projector/internal/opts"
 	"projector/internal/projector"
@@ -56,7 +57,17 @@ func main() {
 
 	switch cfg.Operation {
 	case projector.Add:
-		prj.SetValue(cfg.Arguments[0], cfg.Arguments[1])
+		if len(cfg.Arguments) < 2 {
+			slog.Error("invalid args for add operation", "args", cfg.Arguments)
+			fmt.Fprintf(os.Stderr, "missing arguments for add operation, provide <key> <values...>")
+			os.Exit(1)
+		}
+
+		key := cfg.Arguments[0]
+		value := strings.Join(cfg.Arguments[1:], " ")
+		slog.Debug("setting values", "pwd", cfg.Pwd, "key", key, "value", value)
+
+		prj.SetValue(key, value)
 		if err := prj.Save(); err != nil {
 			slog.Error("failed to save projector", "error", err)
 			fmt.Fprintf(os.Stderr, "failed to save: %v\n", err)
@@ -65,6 +76,13 @@ func main() {
 		slog.Info("config saved successfully")
 
 	case projector.Remove:
+		// TODO: should remove take only one key or should we allow the user to delete multiples keys at once?
+		if len(cfg.Arguments) != 1 {
+			slog.Error("invalid args for remove operation", "args", cfg.Arguments)
+			fmt.Fprintf(os.Stderr, "remove operation takes only one argument, received %d", len(cfg.Arguments))
+			os.Exit(1)
+		}
+
 		prj.RemoveValue(cfg.Arguments[0])
 		if err := prj.Save(); err != nil {
 			slog.Error("failed to save projector", "error", err)
@@ -74,12 +92,18 @@ func main() {
 		slog.Info("config saved successfully")
 
 	case projector.Print:
+		if len(cfg.Arguments) != 1 {
+			slog.Error("invalid args for print operation", "args", cfg.Arguments)
+			fmt.Fprintf(os.Stderr, "print operation takes only one argument, received %d", len(cfg.Arguments))
+			os.Exit(1)
+		}
+
 		value, found := prj.GetValue(cfg.Arguments[0])
 		if found {
 			fmt.Fprint(os.Stdout, value)
 		} else {
 			slog.Warn("value not found", "key", cfg.Arguments[0])
-			fmt.Fprintf(os.Stderr, "could not find value for '%v'", cfg.Arguments[0])
+			fmt.Fprintf(os.Stderr, "could not find value for '%v'\n", cfg.Arguments[0])
 		}
 	}
 
