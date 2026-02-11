@@ -7,6 +7,7 @@ import (
 	"os"
 	"strings"
 
+	"projector/internal/log"
 	"projector/internal/opts"
 	"projector/internal/projector"
 )
@@ -29,18 +30,17 @@ func main() {
 	opts, err := opts.New(*pwd, *configPath, flag.Args(), *verbose, *veryVerbose, provider)
 	if err != nil {
 		slog.Error("failed to parse opts", "error", err)
-		fmt.Fprintf(os.Stderr, "failed to parse opts: %v\n", err)
 		os.Exit(1)
 	}
 
-	slog.SetLogLoggerLevel(opts.LogLevel())
+	handler := log.NewColoredHandler(os.Stderr, &slog.HandlerOptions{Level: opts.LogLevel()})
+	slog.SetDefault(slog.New(handler))
 	slog.Info("projector started")
 	slog.Debug("parsed opts", "opts", opts)
 
 	cfg, err := projector.NewProjectorCfg(opts)
 	if err != nil {
-		slog.Error("failed to build projector config", "error", err)
-		fmt.Fprintf(os.Stderr, "failed to build projector config: %v\n", err)
+		slog.Error("failed to build projector config", "opts", opts, "error", err)
 		os.Exit(1)
 	}
 
@@ -48,8 +48,7 @@ func main() {
 
 	prj, err := projector.FromConfig(cfg, projector.OsFileSystem{})
 	if err != nil {
-		slog.Error("failed to build projector", "error", err)
-		fmt.Fprintf(os.Stderr, "failed to build projector: %v\n", err)
+		slog.Error("failed to build projector", "config", cfg, "error", err)
 		os.Exit(1)
 	}
 
@@ -58,8 +57,7 @@ func main() {
 	switch cfg.Operation {
 	case projector.Add:
 		if len(cfg.Arguments) < 2 {
-			slog.Error("invalid args for add operation", "args", cfg.Arguments)
-			fmt.Fprintf(os.Stderr, "missing arguments for add operation, provide <key> <values...>")
+			slog.Error("`add` operation received invalid arguments", "got", cfg.Arguments, "expected", "<key> <values...>")
 			os.Exit(1)
 		}
 
@@ -69,8 +67,7 @@ func main() {
 
 		prj.SetValue(key, value)
 		if err := prj.Save(); err != nil {
-			slog.Error("failed to save projector", "error", err)
-			fmt.Fprintf(os.Stderr, "failed to save: %v\n", err)
+			slog.Error("failed to save projector config", "error", err)
 			os.Exit(1)
 		}
 		slog.Info("config saved successfully")
@@ -78,32 +75,28 @@ func main() {
 	case projector.Remove:
 		// TODO: should remove take only one key or should we allow the user to delete multiples keys at once?
 		if len(cfg.Arguments) != 1 {
-			slog.Error("invalid args for remove operation", "args", cfg.Arguments)
-			fmt.Fprintf(os.Stderr, "remove operation takes only one argument, received %d", len(cfg.Arguments))
+			slog.Error("`remove` operation received invalid arguments", "got", cfg.Arguments, "expected", "<key>")
 			os.Exit(1)
 		}
 
 		prj.RemoveValue(cfg.Arguments[0])
 		if err := prj.Save(); err != nil {
-			slog.Error("failed to save projector", "error", err)
-			fmt.Fprintf(os.Stderr, "failed to save: %v\n", err)
+			slog.Error("failed to save projector config", "error", err)
 			os.Exit(1)
 		}
 		slog.Info("config saved successfully")
 
 	case projector.Print:
 		if len(cfg.Arguments) != 1 {
-			slog.Error("invalid args for print operation", "args", cfg.Arguments)
-			fmt.Fprintf(os.Stderr, "print operation takes only one argument, received %d", len(cfg.Arguments))
+			slog.Error("`print` operation received invalid arguments", "got", cfg.Arguments, "expected", "<key>")
 			os.Exit(1)
 		}
 
 		value, found := prj.GetValue(cfg.Arguments[0])
 		if found {
-			fmt.Fprint(os.Stdout, value)
+			fmt.Fprintf(os.Stdout, "%s\n", value)
 		} else {
-			slog.Warn("value not found", "key", cfg.Arguments[0])
-			fmt.Fprintf(os.Stderr, "could not find value for '%v'\n", cfg.Arguments[0])
+			slog.Warn("`print` operation failed to find value", "key", cfg.Arguments[0])
 		}
 	}
 
