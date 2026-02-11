@@ -7,6 +7,7 @@ import (
 	"os"
 
 	"projector/internal/opts"
+	"projector/internal/projector"
 )
 
 type ProjectorOpts struct {
@@ -32,4 +33,12 @@ func main() {
 
 	slog.SetLogLoggerLevel(opts.LogLevel())
 	slog.Debug("parsed opts", "opts", opts)
+
+	cfg, err := projector.NewProjectorCfg(opts)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "failed to build projector config: %v\n", err)
+		os.Exit(1)
+	}
+
+	slog.Debug("parsed projector config", "config", cfg)
 }
