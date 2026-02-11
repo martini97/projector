@@ -1,6 +1,9 @@
 package opts
 
-import "os"
+import (
+	"log/slog"
+	"os"
+)
 
 type OsDataProvider interface {
 	GetPwd() (string, error)
@@ -24,4 +27,8 @@ type ProjectorOpts struct {
 	Verbosity  int
 
 	provider OsDataProvider
+}
+
+func (o *ProjectorOpts) LogLevel() slog.Level {
+	return slog.Level(4 - 4*o.Verbosity)
 }

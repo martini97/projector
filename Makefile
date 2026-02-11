@@ -10,7 +10,7 @@ vet:
 	go vet ./...
 
 test:
-	go test ./...
+	go test ./... -cover
 
 $(OUTPUT): $(SOURCES)
 	go build -o $(OUTPUT) cmd/main.go

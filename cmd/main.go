@@ -3,6 +3,7 @@ package main
 import (
 	"flag"
 	"fmt"
+	"log/slog"
 	"os"
 
 	"projector/internal/opts"
@@ -29,5 +30,6 @@ func main() {
 		os.Exit(1)
 	}
 
-	fmt.Println(opts)
+	slog.SetLogLoggerLevel(opts.LogLevel())
+	slog.Debug("parsed opts", "opts", opts)
 }
