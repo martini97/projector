@@ -73,7 +73,7 @@ func (p *Projector) Save() error {
 		return fmt.Errorf("failed to create config directory: %v", err)
 	}
 
-	bytes, err := json.Marshal(p.data)
+	bytes, err := json.MarshalIndent(p.data, "", "  ")
 	if err != nil {
 		return fmt.Errorf("failed to marshall projector data: %v", err)
 	}
