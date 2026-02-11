@@ -11,6 +11,7 @@ const (
 	Print Operation = iota
 	Add
 	Remove
+	Exec
 )
 
 type ProjectorCfg struct {
@@ -28,6 +29,8 @@ func (o Operation) String() string {
 		return "add"
 	case Remove:
 		return "remove"
+	case Exec:
+		return "exec"
 	default:
 		return "unknown"
 	}
@@ -48,6 +51,9 @@ func getOperation(args []string) (Operation, error) {
 
 	case "r", "rm", "remove":
 		return Remove, nil
+
+	case "e", "exec":
+		return Exec, nil
 	}
 
 	return -1, fmt.Errorf("unknown operation: %#v", op)

@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"os"
 	"strings"
+	"syscall"
 
 	"projector/internal/log"
 	"projector/internal/opts"
@@ -24,9 +25,10 @@ func init() {
 		fmt.Fprintf(os.Stderr, "Projector - Manage project-specific configuration values\n\n")
 		fmt.Fprintf(os.Stderr, "Usage: %s [OPTIONS] <operation> [arguments]\n\n", os.Args[0])
 		fmt.Fprintf(os.Stderr, "Operations:\n")
-		fmt.Fprintf(os.Stderr, "  print|p      <key>          Print the value for a key\n")
-		fmt.Fprintf(os.Stderr, "  add|a        <key> <value>  Add or update a key-value pair\n")
-		fmt.Fprintf(os.Stderr, "  remove|rm|r  <key>          Remove a key\n\n")
+		fmt.Fprintf(os.Stderr, "  print|p      <key>            Print the value for a key\n")
+		fmt.Fprintf(os.Stderr, "  add|a        <key> <value>    Add or update a key-value pair\n")
+		fmt.Fprintf(os.Stderr, "  remove|rm|r  <key>            Remove a key\n\n")
+		fmt.Fprintf(os.Stderr, "  exec|e       <key> <args...>  Execute key with args\n\n")
 		fmt.Fprintf(os.Stderr, "Options:\n")
 		flag.PrintDefaults()
 		fmt.Fprintf(os.Stderr, "\nExamples:\n")
@@ -35,6 +37,8 @@ func init() {
 		fmt.Fprintf(os.Stderr, "  %s add mykey \"my value\"\n", os.Args[0])
 		fmt.Fprintf(os.Stderr, "  %s -p /path/to/project add mykey value\n", os.Args[0])
 		fmt.Fprintf(os.Stderr, "  %s remove mykey\n", os.Args[0])
+		fmt.Fprintf(os.Stderr, "  %s exec mykey\n", os.Args[0])
+		fmt.Fprintf(os.Stderr, "  %s exec mykey arg0 arg1\n", os.Args[0])
 	}
 }
 
@@ -122,6 +126,36 @@ func main() {
 		} else {
 			slog.Warn("`print` operation failed to find value", "key", cfg.Arguments[0])
 		}
+
+	case projector.Exec:
+		if len(cfg.Arguments) < 1 {
+			slog.Error("`exec` operation received invalid arguments", "got", cfg.Arguments, "expected", "<key> [<args...>]")
+			os.Exit(1)
+		}
+
+		key := cfg.Arguments[0]
+		command, found := prj.GetValue(key)
+		if !found {
+			slog.Warn("`exec` operation could not find command", "key", key)
+		} else if command == "" {
+			slog.Warn("`exec` operation found empty command", "key", key, "command", command)
+		}
+
+		for _, arg := range cfg.Arguments[1:] {
+			command += " " + arg
+		}
+
+		shell := os.Getenv("SHELL")
+		if shell == "" {
+			shell = "/bin/sh"
+		}
+
+		args := []string{shell, "-c", command}
+		slog.Debug("`exec` operation starting execution", "args", args)
+		if err := syscall.Exec(shell, args, os.Environ()); err != nil {
+			slog.Error("`exec` operation failed", "command", command, "error", err)
+		}
+
 	}
 
 	slog.Debug("projector completed")
